@@ -1,0 +1,204 @@
+# CLI Contract for Compound Interest Calculator
+# This defines the command-line interface for the calculator library
+
+name: compound-interest-calculator
+version: 1.0.0
+description: Calculate compound interest on investments
+
+commands:
+  calculate:
+    description: Calculate compound interest for given parameters
+    usage: calculator calculate --principal <amount> --rate <percentage> --frequency <freq> --years <time>
+    
+    arguments:
+      principal:
+        type: decimal
+        required: true
+        description: Initial investment amount
+        validation:
+          min: 0.01
+          max: 1000000000
+          decimal_places: 2
+        example: 1000.00
+      
+      rate:
+        type: decimal
+        required: true
+        description: Annual interest rate as percentage
+        validation:
+          min: 0
+          max: 100
+          decimal_places: 4
+        example: 5.0
+      
+      frequency:
+        type: enum
+        required: true
+        description: Compounding frequency
+        values:
+          - annually
+          - semi-annually
+          - quarterly
+          - monthly
+          - daily
+        example: monthly
+      
+      years:
+        type: decimal
+        required: true
+        description: Investment time period in years
+        validation:
+          min: 0.01
+          max: 100
+          decimal_places: 2
+        example: 10
+    
+    options:
+      --format:
+        type: enum
+        default: human
+        values:
+          - json
+          - human
+          - csv
+        description: Output format
+      
+      --verbose:
+        type: boolean
+        default: false
+        description: Include calculation details
+    
+    output:
+      json:
+        schema:
+          type: object
+          properties:
+            final_amount:
+              type: number
+              description: Final amount after interest
+            interest_earned:
+              type: number
+              description: Total interest earned
+            effective_rate:
+              type: number
+              description: Effective annual rate
+            parameters:
+              type: object
+              description: Input parameters used
+          required:
+            - final_amount
+            - interest_earned
+            - effective_rate
+      
+      human:
+        template: |
+          Compound Interest Calculation Results
+          =====================================
+          Principal Amount: ${principal}
+          Annual Rate: {rate}%
+          Compounding: {frequency}
+          Time Period: {years} years
+          
+          Final Amount: ${final_amount}
+          Interest Earned: ${interest_earned}
+          Effective Annual Rate: {effective_rate}%
+      
+      csv:
+        headers:
+          - principal
+          - rate
+          - frequency
+          - years
+          - final_amount
+          - interest_earned
+          - effective_rate
+    
+    errors:
+      INVALID_PRINCIPAL:
+        code: 1001
+        message: "Principal amount must be positive and less than $1 billion"
+      
+      INVALID_RATE:
+        code: 1002
+        message: "Interest rate must be between 0% and 100%"
+      
+      INVALID_FREQUENCY:
+        code: 1003
+        message: "Invalid compounding frequency. Use: annually, semi-annually, quarterly, monthly, or daily"
+      
+      INVALID_PERIOD:
+        code: 1004
+        message: "Time period must be between 0 and 100 years"
+      
+      CALCULATION_ERROR:
+        code: 2001
+        message: "Failed to calculate compound interest: {details}"
+
+  validate:
+    description: Validate input parameters without calculating
+    usage: calculator validate --principal <amount> --rate <percentage> --frequency <freq> --years <time>
+    arguments: <same as calculate>
+    output:
+      json:
+        schema:
+          type: object
+          properties:
+            valid:
+              type: boolean
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+
+  version:
+    description: Show calculator version
+    usage: calculator --version
+    output:
+      text: "compound-interest-calculator version {version}"
+
+  help:
+    description: Show help information
+    usage: calculator --help
+    output:
+      text: <generated help text>
+
+exit_codes:
+  0: Success
+  1: Invalid arguments
+  2: Calculation error
+  3: I/O error
+
+examples:
+  - description: Basic calculation with JSON output
+    command: calculator calculate --principal 1000 --rate 5 --frequency monthly --years 10 --format json
+    output: |
+      {
+        "final_amount": 1647.01,
+        "interest_earned": 647.01,
+        "effective_rate": 5.116,
+        "parameters": {
+          "principal": 1000.00,
+          "rate": 5.0,
+          "frequency": "monthly",
+          "years": 10
+        }
+      }
+  
+  - description: Human-readable output
+    command: calculator calculate --principal 5000 --rate 3.5 --frequency quarterly --years 5
+    output: |
+      Compound Interest Calculation Results
+      =====================================
+      Principal Amount: $5,000.00
+      Annual Rate: 3.5%
+      Compounding: quarterly
+      Time Period: 5 years
+      
+      Final Amount: $5,938.43
+      Interest Earned: $938.43
+      Effective Annual Rate: 3.546%
